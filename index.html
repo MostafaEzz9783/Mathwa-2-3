@@ -1,0 +1,1026 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0F0A06">
+  <title>تقرير الأداء التشغيلي | مثوى</title>
+  <link rel="icon" href="./favicon.ico?v=20260510" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32x32.png?v=20260510">
+  <link rel="icon" type="image/png" sizes="16x16" href="./favicon-16x16.png?v=20260510">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=20260510">
+  <link rel="shortcut icon" href="./favicon.ico?v=20260510">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --espresso: #0F0A06;
+      --card-bg: #1A1208;
+      --card-elevated: #2D1E10;
+      --gold: #C9A96E;
+      --gold-light: #E8D4A8;
+      --gold-dim: #6B5430;
+      --gold-soft: rgba(201,169,110,0.12);
+      --text-primary: #F5EDE0;
+      --text-muted: rgba(245,237,224,0.5);
+      --success-light: #95D5B2;
+      --warning-light: #FFD166;
+      --danger-light: #FCA5A5;
+      --line: rgba(201,169,110,0.22);
+      --shell: rgba(201,169,110,0.06);
+      --shadow: 0 24px 70px rgba(0,0,0,0.32);
+      --reveal: cubic-bezier(0.22,1,0.36,1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Tajawal", sans-serif;
+      color: var(--text-primary);
+      background:
+        radial-gradient(circle at 14% 8%, rgba(201,169,110,0.08), transparent 28%),
+        radial-gradient(circle at 84% 16%, rgba(149,213,178,0.05), transparent 24%),
+        linear-gradient(180deg, #130d07 0%, var(--espresso) 44%, #080604 100%);
+      letter-spacing: 0;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(245,237,224,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(245,237,224,0.02) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: linear-gradient(to bottom, rgba(0,0,0,0.8), transparent 78%);
+    }
+
+    .page {
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 42px 0 30px;
+    }
+
+    .section {
+      margin-top: 26px;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(40px);
+      transition:
+        opacity 900ms var(--reveal),
+        transform 900ms var(--reveal);
+    }
+
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .hero {
+      padding: 14px 4px 18px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 38px;
+    }
+
+    .logo {
+      font-weight: 900;
+      color: var(--gold);
+      font-size: clamp(30px, 4vw, 48px);
+      line-height: 1;
+    }
+
+    .period-pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 34px;
+      padding: 7px 14px;
+      border: 1px solid var(--line);
+      color: var(--gold-light);
+      background: var(--gold-soft);
+      border-radius: 999px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+
+    h1 {
+      font-size: clamp(42px, 8vw, 96px);
+      font-weight: 900;
+      line-height: 0.95;
+      color: var(--text-primary);
+    }
+
+    .subtitle {
+      margin-top: 18px;
+      color: var(--gold-light);
+      font-size: clamp(18px, 2.4vw, 29px);
+      font-weight: 700;
+    }
+
+    .rule {
+      width: 100%;
+      height: 1px;
+      margin-top: 28px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .kpi-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .compare-grid,
+    .gauge-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .bezel {
+      position: relative;
+      border: 1px solid rgba(201,169,110,0.2);
+      background: var(--shell);
+      padding: 7px;
+      box-shadow: var(--shadow);
+    }
+
+    .bezel::before,
+    .bezel::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      border: 1px solid rgba(201,169,110,0.12);
+    }
+
+    .bezel::before {
+      inset: 3px;
+    }
+
+    .bezel::after {
+      inset: 11px;
+      border-color: rgba(201,169,110,0.07);
+    }
+
+    .core {
+      position: relative;
+      z-index: 1;
+      min-height: 100%;
+      background:
+        linear-gradient(135deg, rgba(201,169,110,0.06), transparent 40%),
+        var(--card-bg);
+      border: 1px solid rgba(201,169,110,0.12);
+      padding: 22px;
+    }
+
+    .kpi .core {
+      min-height: 154px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .eyebrow,
+    .metric-label,
+    th,
+    .footer {
+      color: var(--text-muted);
+    }
+
+    .eyebrow {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .number,
+    .mono {
+      font-family: "JetBrains Mono", monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+      letter-spacing: 0;
+    }
+
+    .kpi-value {
+      margin-top: 20px;
+      font-size: clamp(26px, 4vw, 42px);
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .gold {
+      color: var(--gold);
+    }
+
+    .success {
+      color: var(--success-light);
+    }
+
+    .warning {
+      color: var(--warning-light);
+    }
+
+    .danger {
+      color: var(--danger-light);
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .section-title h2 {
+      color: var(--gold-light);
+      font-size: clamp(24px, 3vw, 36px);
+      font-weight: 900;
+    }
+
+    .branch-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    .branch-name {
+      font-size: clamp(22px, 2.7vw, 32px);
+      font-weight: 900;
+      color: var(--gold-light);
+      line-height: 1.2;
+    }
+
+    .branch-meta {
+      margin-top: 7px;
+      color: var(--text-muted);
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 32px;
+      padding: 7px 12px;
+      border: 1px solid rgba(201,169,110,0.22);
+      background: rgba(201,169,110,0.09);
+      color: var(--gold-light);
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .branch-main {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 18px;
+      align-items: center;
+    }
+
+    .mini-donut {
+      width: 76px;
+      height: 76px;
+      margin-inline: auto;
+      position: relative;
+    }
+
+    .mini-donut canvas,
+    .chart-box canvas,
+    .arc-gauge canvas {
+      width: 100% !important;
+      height: 100% !important;
+    }
+
+    .donut-label {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--gold-light);
+    }
+
+    .metrics {
+      display: grid;
+      gap: 9px;
+    }
+
+    .metric-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      min-height: 38px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(201,169,110,0.09);
+      font-weight: 700;
+    }
+
+    .metric-value {
+      color: var(--text-primary);
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .net-row {
+      margin-top: 8px;
+      padding: 14px;
+      border: 1px solid rgba(232,212,168,0.28);
+      background: rgba(232,212,168,0.08);
+    }
+
+    .net-row .metric-label,
+    .net-row .metric-value {
+      color: var(--gold-light);
+      font-size: 18px;
+    }
+
+    .occupancy-badge {
+      justify-self: start;
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 800;
+      direction: ltr;
+    }
+
+    .occupancy-badge.good {
+      color: var(--success-light);
+      border: 1px solid rgba(149,213,178,0.36);
+      background: rgba(149,213,178,0.1);
+    }
+
+    .occupancy-badge.low {
+      color: var(--danger-light);
+      border: 1px solid rgba(252,165,165,0.36);
+      background: rgba(252,165,165,0.1);
+    }
+
+    .chart-card .core {
+      height: 430px;
+      padding: 24px;
+    }
+
+    .chart-box {
+      height: calc(100% - 58px);
+      margin-top: 14px;
+    }
+
+    .gauge .core {
+      min-height: 310px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .arc-gauge {
+      position: relative;
+      width: min(260px, 74vw);
+      height: 160px;
+    }
+
+    .arc-percent {
+      position: absolute;
+      inset: auto 0 12px;
+      display: flex;
+      justify-content: center;
+      font-size: clamp(36px, 6vw, 56px);
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .gauge-label {
+      margin-top: 16px;
+      color: var(--gold-light);
+      font-size: 22px;
+      font-weight: 900;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: 760px;
+      border-collapse: collapse;
+      font-size: 16px;
+    }
+
+    th,
+    td {
+      padding: 16px 18px;
+      text-align: right;
+      border-bottom: 1px solid rgba(201,169,110,0.12);
+    }
+
+    th {
+      background: rgba(201,169,110,0.18);
+      color: var(--gold-light);
+      font-weight: 900;
+    }
+
+    tbody tr:nth-child(odd) {
+      background: var(--card-bg);
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--card-elevated);
+    }
+
+    tbody tr:last-child td {
+      color: var(--gold-light);
+      font-weight: 900;
+      font-size: 18px;
+    }
+
+    td:not(:first-child) {
+      font-family: "JetBrains Mono", monospace;
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-weight: 700;
+    }
+
+    .footer {
+      padding: 22px 4px 10px;
+      text-align: center;
+      font-weight: 700;
+      line-height: 1.9;
+    }
+
+    @media (max-width: 980px) {
+      .kpi-grid,
+      .compare-grid,
+      .gauge-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .chart-card .core {
+        height: 390px;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .page {
+        width: min(100% - 22px, 1180px);
+        padding-top: 26px;
+      }
+
+      .topbar {
+        margin-bottom: 26px;
+      }
+
+      .period-pill {
+        white-space: normal;
+        text-align: center;
+      }
+
+      .kpi-grid,
+      .compare-grid,
+      .gauge-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .branch-main {
+        grid-template-columns: 1fr;
+      }
+
+      .mini-donut {
+        width: 92px;
+        height: 92px;
+      }
+
+      .section-title {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .core {
+        padding: 18px;
+      }
+
+      .metric-row {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .chart-card .core {
+        height: 460px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="hero reveal">
+      <div class="topbar">
+        <div class="logo" aria-label="مثوى">مثوى</div>
+        <div class="period-pill">أبريل 2026</div>
+      </div>
+      <h1>تقرير الأداء التشغيلي</h1>
+      <p class="subtitle">شركة مرسم للتطوير العقاري — أبريل 2026</p>
+      <div class="rule"></div>
+    </header>
+
+    <section class="section reveal" aria-label="المؤشرات الموحدة">
+      <div class="grid kpi-grid">
+        <article class="bezel kpi">
+          <div class="core">
+            <div class="eyebrow">إجمالي إيراد الفترة</div>
+            <div id="totalPeriodRevenue" class="kpi-value number gold" data-count="0" data-prefix="" data-suffix=" ر.س" data-decimals="0">0</div>
+          </div>
+        </article>
+        <article class="bezel kpi">
+          <div class="core">
+            <div class="eyebrow">صافي العائد الموحد</div>
+            <div id="totalNetClient" class="kpi-value number success" data-count="0" data-prefix="" data-suffix=" ر.س" data-decimals="2">0</div>
+          </div>
+        </article>
+        <article class="bezel kpi">
+          <div class="core">
+            <div class="eyebrow">متوسط الإشغال</div>
+            <div id="avgOccupancy" class="kpi-value number warning" data-count="0" data-suffix="%" data-decimals="0">0</div>
+          </div>
+        </article>
+        <article class="bezel kpi">
+          <div class="core">
+            <div class="eyebrow">إجمالي الوحدات</div>
+            <div id="totalUnits" class="kpi-value number" data-count="0" data-decimals="0">0</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section reveal" aria-label="مقارنة الفروع">
+      <div class="section-title">
+        <h2>مقارنة الفروع</h2>
+      </div>
+      <div class="grid compare-grid">
+        <article class="bezel branch-card">
+          <div class="core">
+            <div class="branch-head">
+              <div>
+                <h3 class="branch-name">مثوى 3</h3>
+                <p class="branch-meta">شقة 103B — حي العارض</p>
+              </div>
+              <div>
+                <span class="badge">تقرير #8</span>
+              </div>
+            </div>
+            <div class="branch-main">
+              <div class="mini-donut">
+                <canvas id="donutA" aria-label="إشغال مثوى 3"></canvas>
+                <div class="donut-label mono">75%</div>
+              </div>
+              <div class="metrics">
+                <div class="metric-row">
+                  <span class="metric-label">نسبة الإشغال</span>
+                  <span class="occupancy-badge good">75%</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-label">إيراد الفترة</span>
+                  <span class="metric-value number" data-count="10840" data-suffix=" ر.س" data-decimals="0">0</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-label">إجمالي العوائد</span>
+                  <span class="metric-value number" data-count="6940" data-suffix=" ر.س" data-decimals="0">0</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-label">نسبة المشغل</span>
+                  <span class="metric-value number" data-count="20" data-suffix="%" data-decimals="0">0</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-label">المصاريف المباشرة</span>
+                  <span class="metric-value number" data-count="0" data-suffix=" ر.س" data-decimals="0">0</span>
+                </div>
+                <div class="metric-row net-row">
+                  <span class="metric-label">صافي العائد للعميل</span>
+                  <span class="metric-value number" data-count="5552" data-suffix=" ر.س" data-decimals="0">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="bezel branch-card">
+          <div class="core">
+            <div class="branch-head">
+              <div>
+                <h3 class="branch-name">مثوى 2</h3>
+                <p class="branch-meta">شقة 003B — حي العارض</p>
+              </div>
+              <div>
+                <span class="badge">تقرير #9</span>
+              </div>
+            </div>
+            <div class="branch-main">
+              <div class="mini-donut">
+                <canvas id="donutB" aria-label="إشغال مثوى 2"></canvas>
+                <div class="donut-label mono">25%</div>
+              </div>
+              <div class="metrics">
+                <div class="metric-row">
+                  <span class="metric-label">نسبة الإشغال</span>
+                  <span class="occupancy-badge low">25%</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-label">إيراد الفترة</span>
+                  <span class="metric-value number" data-count="4185" data-suffix=" ر.س" data-decimals="0">0</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-label">إجمالي العوائد</span>
+                  <span class="metric-value number" data-count="7675" data-suffix=" ر.س" data-decimals="0">0</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-label">نسبة المشغل</span>
+                  <span class="metric-value number" data-count="15" data-suffix="%" data-decimals="0">0</span>
+                </div>
+                <div class="metric-row">
+                  <span class="metric-label">المصاريف المباشرة</span>
+                  <span class="metric-value number" data-count="948.94" data-suffix=" ر.س" data-decimals="2">0</span>
+                </div>
+                <div class="metric-row net-row">
+                  <span class="metric-label">صافي العائد للعميل</span>
+                  <span class="metric-value number" data-count="5574.81" data-suffix=" ر.س" data-decimals="2">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section reveal" aria-label="تحليل مالي">
+      <article class="bezel chart-card">
+        <div class="core">
+          <div class="section-title">
+            <h2>تفصيل الأداء المالي</h2>
+          </div>
+          <div class="chart-box">
+            <canvas id="breakdownChart"></canvas>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="section reveal" aria-label="مقارنة الإشغال">
+      <div class="section-title">
+        <h2>مقارنة الإشغال</h2>
+      </div>
+      <div class="grid gauge-grid">
+        <article class="bezel gauge">
+          <div class="core">
+            <div class="arc-gauge">
+              <canvas id="gaugeA"></canvas>
+              <div class="arc-percent mono gold number" data-count="75" data-suffix="%" data-decimals="0">0</div>
+            </div>
+            <div class="gauge-label">مثوى 3</div>
+          </div>
+        </article>
+        <article class="bezel gauge">
+          <div class="core">
+            <div class="arc-gauge">
+              <canvas id="gaugeB"></canvas>
+              <div class="arc-percent mono danger number" data-count="25" data-suffix="%" data-decimals="0">0</div>
+            </div>
+            <div class="gauge-label">مثوى 2</div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section reveal" aria-label="ملخص مالي">
+      <article class="bezel">
+        <div class="core">
+          <div class="section-title">
+            <h2>الملخص المالي</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>البيان</th>
+                  <th>مثوى 3</th>
+                  <th>مثوى 2</th>
+                  <th>الإجمالي</th>
+                </tr>
+              </thead>
+              <tbody id="summaryRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <footer class="section footer reveal">
+      <div class="rule"></div>
+      <p>أُعدَّ بواسطة مثوى — Mathwaa.com — info@mathwaa.com — 056 208 9171</p>
+    </footer>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const css = getComputedStyle(document.documentElement);
+      const color = (name) => css.getPropertyValue(name).trim();
+
+      const branchA = {
+        name: "مثوى 3",
+        units: 4,
+        occupancy: 75,
+        periodRevenue: 10840,
+        totalReturns: 6940,
+        operatorPct: 20,
+        operatorFee: 1388,
+        directExpenses: 0,
+        capex: 0,
+        netClient: 5552
+      };
+
+      const branchB = {
+        name: "مثوى 2",
+        units: 4,
+        occupancy: 25,
+        periodRevenue: 4185,
+        totalReturns: 7675,
+        operatorPct: 15,
+        operatorFee: 1151.25,
+        directExpenses: 948.94,
+        capex: 0,
+        netClient: 5574.81
+      };
+
+      const totals = {
+        totalPeriodRevenue: branchA.periodRevenue + branchB.periodRevenue,
+        totalNetClient: branchA.netClient + branchB.netClient,
+        avgOccupancy: (branchA.occupancy + branchB.occupancy) / 2,
+        units: branchA.units + branchB.units
+      };
+
+      document.getElementById("totalPeriodRevenue").dataset.count = totals.totalPeriodRevenue;
+      document.getElementById("totalNetClient").dataset.count = totals.totalNetClient;
+      document.getElementById("avgOccupancy").dataset.count = totals.avgOccupancy;
+      document.getElementById("totalUnits").dataset.count = totals.units;
+
+      const formatNumber = (value, decimals) => {
+        return Number(value).toLocaleString("en-US", {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      };
+
+      const summaryRows = [
+        ["إيراد الفترة", branchA.periodRevenue, branchB.periodRevenue, branchA.periodRevenue + branchB.periodRevenue, 0],
+        ["إجمالي العوائد", branchA.totalReturns, branchB.totalReturns, branchA.totalReturns + branchB.totalReturns, 0],
+        ["نسبة المشغل", branchA.operatorFee, branchB.operatorFee, branchA.operatorFee + branchB.operatorFee, 2],
+        ["المصاريف المباشرة", branchA.directExpenses, branchB.directExpenses, branchA.directExpenses + branchB.directExpenses, 2],
+        ["المصاريف الرأسمالية", branchA.capex, branchB.capex, branchA.capex + branchB.capex, 0],
+        ["صافي العائد للعميل", branchA.netClient, branchB.netClient, branchA.netClient + branchB.netClient, 2]
+      ];
+
+      document.getElementById("summaryRows").innerHTML = summaryRows.map(([label, a, b, total, decimals]) => `
+        <tr>
+          <td>${label}</td>
+          <td>${formatNumber(a, decimals)} ر.س</td>
+          <td>${formatNumber(b, decimals)} ر.س</td>
+          <td>${formatNumber(total, decimals)} ر.س</td>
+        </tr>
+      `).join("");
+
+      const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            revealObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.15, rootMargin: "0px 0px -40px 0px" });
+
+      document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
+
+      const easeOutQuart = (x) => 1 - Math.pow(1 - x, 4);
+      const countObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting || entry.target.dataset.counted === "true") return;
+
+          const element = entry.target;
+          const target = Number(element.dataset.count || 0);
+          const decimals = Number(element.dataset.decimals || 0);
+          const suffix = element.dataset.suffix || "";
+          const prefix = element.dataset.prefix || "";
+          const start = performance.now();
+
+          element.dataset.counted = "true";
+
+          const tick = (now) => {
+            const progress = Math.min((now - start) / 1500, 1);
+            const value = target * easeOutQuart(progress);
+            element.textContent = `${prefix}${formatNumber(value, decimals)}${suffix}`;
+            if (progress < 1) requestAnimationFrame(tick);
+          };
+
+          requestAnimationFrame(tick);
+          countObserver.unobserve(element);
+        });
+      }, { threshold: 0.35 });
+
+      document.querySelectorAll(".number").forEach((element) => countObserver.observe(element));
+
+      Chart.defaults.font.family = '"Tajawal", sans-serif';
+      Chart.defaults.color = color("--text-muted");
+      Chart.defaults.borderColor = "rgba(201,169,110,0.12)";
+
+      const commonChartOptions = {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: {
+          duration: 1200,
+          easing: "easeOutQuart"
+        }
+      };
+
+      const makeDonut = (id, value, fill) => new Chart(document.getElementById(id), {
+        type: "doughnut",
+        data: {
+          datasets: [{
+            data: [value, 100 - value],
+            backgroundColor: [fill, color("--gold-dim")],
+            borderWidth: 0,
+            hoverOffset: 0
+          }]
+        },
+        options: {
+          ...commonChartOptions,
+          cutout: "72%",
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false }
+          }
+        }
+      });
+
+      const makeBreakdownChart = () => new Chart(document.getElementById("breakdownChart"), {
+        type: "bar",
+        data: {
+          labels: [branchA.name, branchB.name],
+          datasets: [
+            {
+              label: "إيراد الفترة",
+              data: [branchA.periodRevenue, branchB.periodRevenue],
+              backgroundColor: color("--gold"),
+              borderRadius: 6,
+              barPercentage: 0.74,
+              categoryPercentage: 0.72
+            },
+            {
+              label: "نسبة المشغل",
+              data: [branchA.operatorFee, branchB.operatorFee],
+              backgroundColor: color("--warning-light"),
+              borderRadius: 6,
+              barPercentage: 0.74,
+              categoryPercentage: 0.72
+            },
+            {
+              label: "المصاريف",
+              data: [branchA.directExpenses, branchB.directExpenses],
+              backgroundColor: color("--danger-light"),
+              borderRadius: 6,
+              barPercentage: 0.74,
+              categoryPercentage: 0.72
+            },
+            {
+              label: "صافي العائد",
+              data: [branchA.netClient, branchB.netClient],
+              backgroundColor: color("--success-light"),
+              borderRadius: 6,
+              barPercentage: 0.74,
+              categoryPercentage: 0.72
+            }
+          ]
+        },
+        options: {
+          ...commonChartOptions,
+          indexAxis: "y",
+          plugins: {
+            legend: {
+              rtl: true,
+              textDirection: "rtl",
+              position: "bottom",
+              labels: {
+                usePointStyle: true,
+                pointStyle: "rectRounded",
+                padding: 18,
+                color: color("--text-primary"),
+                font: { size: 13, weight: "700" }
+              }
+            },
+            tooltip: {
+              rtl: true,
+              textDirection: "rtl",
+              callbacks: {
+                label: (context) => `${context.dataset.label}: ${formatNumber(context.raw, 2)} ر.س`
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              grid: { color: "rgba(201,169,110,0.1)" },
+              ticks: {
+                color: color("--text-muted"),
+                font: { family: '"JetBrains Mono", monospace' },
+                callback: (value) => formatNumber(value, 0)
+              }
+            },
+            y: {
+              grid: { display: false },
+              ticks: {
+                color: color("--gold-light"),
+                font: { size: 15, weight: "800" }
+              }
+            }
+          }
+        }
+      });
+
+      const makeGauge = (id, value, fill) => new Chart(document.getElementById(id), {
+        type: "doughnut",
+        data: {
+          datasets: [{
+            data: [value, 100 - value],
+            backgroundColor: [fill, color("--gold-dim")],
+            borderWidth: 0,
+            circumference: 180,
+            rotation: 270,
+            hoverOffset: 0
+          }]
+        },
+        options: {
+          ...commonChartOptions,
+          cutout: "76%",
+          plugins: {
+            legend: { display: false },
+            tooltip: { enabled: false }
+          }
+        }
+      });
+
+      const chartFactories = {
+        donutA: () => makeDonut("donutA", branchA.occupancy, color("--gold")),
+        donutB: () => makeDonut("donutB", branchB.occupancy, color("--danger-light")),
+        breakdownChart: makeBreakdownChart,
+        gaugeA: () => makeGauge("gaugeA", branchA.occupancy, color("--gold")),
+        gaugeB: () => makeGauge("gaugeB", branchB.occupancy, color("--danger-light"))
+      };
+
+      const chartObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting || entry.target.dataset.charted === "true") return;
+
+          entry.target.dataset.charted = "true";
+          chartFactories[entry.target.id]();
+          chartObserver.unobserve(entry.target);
+        });
+      }, { threshold: 0.35 });
+
+      Object.keys(chartFactories).forEach((id) => {
+        chartObserver.observe(document.getElementById(id));
+      });
+    });
+  </script>
+</body>
+</html>
